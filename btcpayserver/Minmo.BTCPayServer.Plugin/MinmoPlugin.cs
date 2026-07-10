@@ -18,6 +18,6 @@ public sealed class MinmoPlugin : BaseBTCPayServerPlugin
             httpClient => new MinmoLightningConnectionStringHandler(httpClient));
         applicationBuilder.AddUIExtension(
             "ln-payment-method-setup-custom",
-            "/Plugins/Minmo.BTCPayServer.Plugin/Views/MinmoLightningNodeHelp.cshtml");
+            "/Views/MinmoLightningNodeHelp.cshtml");
     }
 }

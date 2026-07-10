@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <RazorCompileOnBuild>true</RazorCompileOnBuild>
+    <RazorCompileOnPublish>true</RazorCompileOnPublish>
     <AssemblyName>Minmo.BTCPayServer.Plugin</AssemblyName>
     <RootNamespace>Minmo.BTCPayServer.Plugin</RootNamespace>
     <Version>0.1.0</Version>

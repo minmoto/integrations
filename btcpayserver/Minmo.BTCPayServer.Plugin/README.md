@@ -45,5 +45,5 @@ dotnet run --project ../../../btcpayserver/BTCPayServer.PluginPacker \
 The packaged plugin is written to:
 
 ```text
-artifacts/Minmo.BTCPayServer.Plugin/0.1.0/Minmo.BTCPayServer.Plugin.btcpay
+artifacts/Minmo.BTCPayServer.Plugin/0.1.0.0/Minmo.BTCPayServer.Plugin.btcpay
 ```
