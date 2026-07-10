@@ -2,9 +2,7 @@ namespace Minmo.BTCPayServer.Plugin;
 
 internal sealed record MinmoLightningConnectionString(
     Uri Server,
-    string TeamId,
-    string WalletId,
-    string ApiToken)
+    string Token)
 {
     public const string Type = "minmo";
 
@@ -26,9 +24,7 @@ internal sealed record MinmoLightningConnectionString(
 
         return new MinmoLightningConnectionString(
             TrimServer(serverUri),
-            Required(values, "team-id"),
-            Required(values, "wallet-id"),
-            Required(values, "api-token"));
+            Required(values, "token"));
     }
 
     private static Uri TrimServer(Uri server)

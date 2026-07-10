@@ -35,7 +35,7 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
 
     public override string ToString()
     {
-        return $"type=minmo;server={_connection.Server};team-id={_connection.TeamId};wallet-id={_connection.WalletId};api-token=***";
+        return $"type=minmo;server={_connection.Server};token=***";
     }
 
     public async Task<ValidationResult?> Validate()
@@ -224,8 +224,8 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
         CancellationToken cancellation)
     {
         using var request = new HttpRequestMessage(method, _connection.BuildUri(
-            $"/v1/btcpay/teams/{Uri.EscapeDataString(_connection.TeamId)}/wallets/{Uri.EscapeDataString(_connection.WalletId)}/{operation}"));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _connection.ApiToken);
+            $"/v1/btcpay/wallet/{operation}"));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _connection.Token);
         if (payload is not null)
         {
             request.Content = new StringContent(payload.ToString(Formatting.None));
