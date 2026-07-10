@@ -90,7 +90,7 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
             ["amountSats"] = invoice.Amount
                 .ToUnit(LightMoneyUnit.Satoshi)
                 .ToString("0", CultureInfo.InvariantCulture),
-            ["description"] = invoice.Description ?? string.Empty,
+            ["description"] = NormalizeDescription(invoice.Description),
             ["expiry"] = Math.Max(1, (int)invoice.Expiry.TotalSeconds)
         };
         var json = await SendJson(HttpMethod.Post, "invoices", payload, cancellation);
@@ -240,21 +240,71 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
                 $"Minmo wallet request failed with {(int)response.StatusCode}: {responseBody}");
         }
 
-        return JObject.Parse(responseBody);
+        using var stringReader = new StringReader(responseBody);
+        using var jsonReader = new JsonTextReader(stringReader)
+        {
+            DateParseHandling = DateParseHandling.DateTimeOffset
+        };
+        return JObject.Load(jsonReader);
     }
 
     private LightningInvoice ToLightningInvoice(JObject json)
     {
+        var bolt11 = json.Value<string>("BOLT11");
+        var paymentHash = NormalizePaymentHash(json.Value<string>("paymentHash"), bolt11);
         return new LightningInvoice
         {
-            Id = json.Value<string>("id"),
+            Id = paymentHash ?? json.Value<string>("id"),
             Status = ParseInvoiceStatus(json.Value<string>("status")),
-            BOLT11 = json.Value<string>("BOLT11"),
-            PaymentHash = json.Value<string>("paymentHash"),
+            BOLT11 = bolt11,
+            PaymentHash = paymentHash,
             ExpiresAt = json.Value<DateTimeOffset?>("expiresAt") ?? DateTimeOffset.UtcNow.AddMinutes(5),
             Amount = ParseLightMoney(json["amount"]),
             AmountReceived = ParseLightMoney(json["amountReceived"])
         };
+    }
+
+    private string? NormalizePaymentHash(string? paymentHash, string? bolt11)
+    {
+        if (!string.IsNullOrWhiteSpace(paymentHash) &&
+            uint256.TryParse(paymentHash, out var parsedPaymentHash))
+        {
+            return parsedPaymentHash.ToString();
+        }
+
+        if (!string.IsNullOrWhiteSpace(bolt11) &&
+            BOLT11PaymentRequest.TryParse(bolt11, out var paymentRequest, _network))
+        {
+            return paymentRequest?.PaymentHash?.ToString();
+        }
+
+        return null;
+    }
+
+    private static string NormalizeDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            var metadata = JArray.Parse(description);
+            foreach (var entry in metadata.OfType<JArray>())
+            {
+                if (entry.Count >= 2 &&
+                    string.Equals(entry[0].Value<string>(), "text/plain", StringComparison.OrdinalIgnoreCase))
+                {
+                    return entry[1].Value<string>() ?? string.Empty;
+                }
+            }
+        }
+        catch (JsonReaderException)
+        {
+        }
+
+        return description;
     }
 
     private static NodeInfo[] ParseNodeInfoList(JObject json)
