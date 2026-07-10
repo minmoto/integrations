@@ -1,0 +1,26 @@
+# Build outputs
+bin/
+obj/
+artifacts/
+
+# .NET user/local files
+*.user
+*.suo
+*.rsuser
+*.userosscache
+*.sln.docstates
+
+# IDE/editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp

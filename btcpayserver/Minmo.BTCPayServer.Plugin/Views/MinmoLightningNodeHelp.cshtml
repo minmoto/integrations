@@ -1,0 +1,20 @@
+<div class="accordion mb-4" id="MinmoLightningNodeSupport">
+    <div class="accordion-item">
+        <h2 class="accordion-header" id="CustomNodeMinmoHeader">
+            <button type="button" class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#CustomNodeMinmoContent"
+                    aria-controls="CustomNodeMinmoContent" aria-expanded="false">
+                <span><strong>Minmo</strong> <span>via hosted wallet service</span></span>
+                <vc:icon symbol="caret-down" />
+            </button>
+        </h2>
+        <div id="CustomNodeMinmoContent" class="accordion-collapse collapse" aria-labelledby="CustomNodeMinmoHeader"
+             data-bs-parent="#MinmoLightningNodeSupport">
+            <div class="accordion-body">
+                <p class="mb-2">
+                    Generate a receive-only BTCPay connection string from the Minmo wallet dashboard, then paste it above.
+                </p>
+                <code><b>type=</b>minmo;<b>server=</b>https://wallet.example.com;<b>team-id=</b>...;<b>wallet-id=</b>...;<b>api-token=</b>mmo_btcpay_...</code>
+            </div>
+        </div>
+    </div>
+</div>

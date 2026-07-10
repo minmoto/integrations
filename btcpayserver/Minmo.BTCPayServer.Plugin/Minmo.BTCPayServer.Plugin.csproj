@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <AssemblyName>Minmo.BTCPayServer.Plugin</AssemblyName>
+    <RootNamespace>Minmo.BTCPayServer.Plugin</RootNamespace>
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <Product>Minmo BTCPay Server Plugin</Product>
+    <Description>Minmo managed wallet Lightning client for BTCPay Server.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../btcpayserver/BTCPayServer/BTCPayServer.csproj" />
+  </ItemGroup>
+</Project>
