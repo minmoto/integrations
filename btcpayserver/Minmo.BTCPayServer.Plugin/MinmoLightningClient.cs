@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using BTCPayServer.Lightning;
 using BTCPayServer.Payments.Lightning;
@@ -11,6 +12,7 @@ namespace Minmo.BTCPayServer.Plugin;
 
 internal sealed class MinmoLightningClient : IExtendedLightningClient
 {
+    private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> WatchedInvoices = new();
     private static readonly JsonSerializer Serializer = JsonSerializer.Create(new JsonSerializerSettings
     {
         DateParseHandling = DateParseHandling.DateTimeOffset
@@ -19,6 +21,7 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
     private readonly HttpClient _httpClient;
     private readonly MinmoLightningConnectionString _connection;
     private readonly Network _network;
+    private readonly string _watchKey;
 
     public MinmoLightningClient(
         HttpClient httpClient,
@@ -28,6 +31,7 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
         _httpClient = httpClient;
         _connection = connection;
         _network = network;
+        _watchKey = $"{_connection.Server.AbsoluteUri}|{_connection.Token}";
     }
 
     public string? DisplayName => "Minmo";
@@ -94,7 +98,9 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
             ["expiry"] = Math.Max(1, (int)invoice.Expiry.TotalSeconds)
         };
         var json = await SendJson(HttpMethod.Post, "invoices", payload, cancellation);
-        return ToLightningInvoice(json);
+        var lightningInvoice = ToLightningInvoice(json);
+        WatchInvoice(lightningInvoice.Id);
+        return lightningInvoice;
     }
 
     public Task<LightningInvoice> CreateInvoice(
@@ -115,7 +121,9 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
             $"invoices/{Uri.EscapeDataString(invoiceId)}",
             null,
             cancellation);
-        return ToLightningInvoice(json);
+        var lightningInvoice = ToLightningInvoice(json);
+        WatchInvoice(lightningInvoice.Id ?? invoiceId);
+        return lightningInvoice;
     }
 
     public Task<LightningInvoice?> GetInvoice(uint256 invoiceId, CancellationToken cancellation = default)
@@ -194,7 +202,9 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
 
     public Task<ILightningInvoiceListener> Listen(CancellationToken cancellation = default)
     {
-        return Task.FromResult<ILightningInvoiceListener>(new MinmoLightningInvoiceListener());
+        return Task.FromResult<ILightningInvoiceListener>(new MinmoLightningInvoiceListener(
+            this,
+            WatchedInvoices.GetOrAdd(_watchKey, _ => new ConcurrentDictionary<string, byte>())));
     }
 
     public Task<ConnectionResult> ConnectTo(NodeInfo nodeInfo, CancellationToken cancellation = default)
@@ -246,6 +256,14 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
             DateParseHandling = DateParseHandling.DateTimeOffset
         };
         return JObject.Load(jsonReader);
+    }
+
+    private void WatchInvoice(string? invoiceId)
+    {
+        if (!string.IsNullOrWhiteSpace(invoiceId))
+        {
+            WatchedInvoices.GetOrAdd(_watchKey, _ => new ConcurrentDictionary<string, byte>())[invoiceId] = 0;
+        }
     }
 
     private LightningInvoice ToLightningInvoice(JObject json)
@@ -375,13 +393,45 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
 
 internal sealed class MinmoLightningInvoiceListener : ILightningInvoiceListener
 {
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
+
+    private readonly MinmoLightningClient _client;
+    private readonly ConcurrentDictionary<string, byte> _watchedInvoices;
+
+    public MinmoLightningInvoiceListener(
+        MinmoLightningClient client,
+        ConcurrentDictionary<string, byte> watchedInvoices)
+    {
+        _client = client;
+        _watchedInvoices = watchedInvoices;
+    }
+
     public void Dispose()
     {
     }
 
     public async Task<LightningInvoice> WaitInvoice(CancellationToken cancellation = default)
     {
-        await Task.Delay(Timeout.InfiniteTimeSpan, cancellation);
-        throw new OperationCanceledException(cancellation);
+        while (true)
+        {
+            cancellation.ThrowIfCancellationRequested();
+
+            foreach (var invoiceId in _watchedInvoices.Keys)
+            {
+                var invoice = await _client.GetInvoice(invoiceId, cancellation);
+                if (invoice is null)
+                {
+                    _watchedInvoices.TryRemove(invoiceId, out _);
+                    continue;
+                }
+
+                if (invoice.Status is not LightningInvoiceStatus.Unpaid)
+                {
+                    return invoice;
+                }
+            }
+
+            await Task.Delay(PollInterval, cancellation);
+        }
     }
 }
