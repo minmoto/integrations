@@ -1,7 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Collections.Concurrent;
+using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
 using BTCPayServer.Lightning;
 using BTCPayServer.Payments.Lightning;
 using NBitcoin;
@@ -31,7 +34,7 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
         _httpClient = httpClient;
         _connection = connection;
         _network = network;
-        _watchKey = $"{_connection.Server.AbsoluteUri}|{_connection.Token}";
+        _watchKey = $"{_connection.Server.AbsoluteUri}|{FingerprintSecret(_connection.Token)}";
     }
 
     public string? DisplayName => "Minmo";
@@ -116,11 +119,16 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
         string invoiceId,
         CancellationToken cancellation = default)
     {
-        var json = await SendJson(
+        var json = await SendJsonOrNullOnNotFound(
             HttpMethod.Get,
             $"invoices/{Uri.EscapeDataString(invoiceId)}",
             null,
             cancellation);
+        if (json is null)
+        {
+            return null;
+        }
+
         var lightningInvoice = ToLightningInvoice(json);
         WatchInvoice(lightningInvoice.Id ?? invoiceId);
         return lightningInvoice;
@@ -233,6 +241,26 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
         JObject? payload,
         CancellationToken cancellation)
     {
+        return await SendJson(method, operation, payload, returnNullOnNotFound: false, cancellation)
+            ?? throw new InvalidOperationException("Minmo wallet request unexpectedly returned no response.");
+    }
+
+    private Task<JObject?> SendJsonOrNullOnNotFound(
+        HttpMethod method,
+        string operation,
+        JObject? payload,
+        CancellationToken cancellation)
+    {
+        return SendJson(method, operation, payload, returnNullOnNotFound: true, cancellation);
+    }
+
+    private async Task<JObject?> SendJson(
+        HttpMethod method,
+        string operation,
+        JObject? payload,
+        bool returnNullOnNotFound,
+        CancellationToken cancellation)
+    {
         using var request = new HttpRequestMessage(method, _connection.BuildUri(
             $"/v1/btcpay/wallet/{operation}"));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _connection.Token);
@@ -244,10 +272,17 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
 
         using var response = await _httpClient.SendAsync(request, cancellation);
         var responseBody = await response.Content.ReadAsStringAsync(cancellation);
+        if (returnNullOnNotFound && response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
         if (!response.IsSuccessStatusCode)
         {
             throw new HttpRequestException(
-                $"Minmo wallet request failed with {(int)response.StatusCode}: {responseBody}");
+                $"Minmo wallet request failed with {(int)response.StatusCode}: {responseBody}",
+                null,
+                response.StatusCode);
         }
 
         using var stringReader = new StringReader(responseBody);
@@ -256,6 +291,11 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
             DateParseHandling = DateParseHandling.DateTimeOffset
         };
         return JObject.Load(jsonReader);
+    }
+
+    private static string FingerprintSecret(string secret)
+    {
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(secret)));
     }
 
     private void WatchInvoice(string? invoiceId)
@@ -427,6 +467,7 @@ internal sealed class MinmoLightningInvoiceListener : ILightningInvoiceListener
 
                 if (invoice.Status is not LightningInvoiceStatus.Unpaid)
                 {
+                    _watchedInvoices.TryRemove(invoiceId, out _);
                     return invoice;
                 }
             }
