@@ -1,0 +1,3 @@
+[submodule "btcpayserver/submodules/btcpayserver"]
+	path = btcpayserver/submodules/btcpayserver
+	url = https://github.com/minmoto/btcpayserver.git
