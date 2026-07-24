@@ -261,8 +261,7 @@ internal sealed class MinmoLightningClient : IExtendedLightningClient
         bool returnNullOnNotFound,
         CancellationToken cancellation)
     {
-        using var request = new HttpRequestMessage(method, _connection.BuildUri(
-            $"/v1/btcpay/wallet/{operation}"));
+        using var request = new HttpRequestMessage(method, _connection.BuildUri(operation));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _connection.Token);
         if (payload is not null)
         {
