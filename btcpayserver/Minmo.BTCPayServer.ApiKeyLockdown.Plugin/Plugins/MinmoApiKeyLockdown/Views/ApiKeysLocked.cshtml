@@ -1,0 +1,17 @@
+@{
+    Layout = "_Layout";
+    ViewData.SetLayoutModel(new LayoutModel(nameof(ManageNavPages.APIKeys), StringLocalizer["API Keys"])
+        .SetCategory(nameof(ManageNavPages)));
+}
+
+<div class="sticky-header">
+    <h2>@ViewData["Title"]</h2>
+</div>
+<partial name="_StatusMessage" />
+<div class="row">
+    <div class="col-xl-10 col-xxl-constrain">
+        <div class="alert alert-warning" role="alert" text-translate="true">
+            API key management is disabled for your role on this BTCPay Server instance.
+        </div>
+    </div>
+</div>

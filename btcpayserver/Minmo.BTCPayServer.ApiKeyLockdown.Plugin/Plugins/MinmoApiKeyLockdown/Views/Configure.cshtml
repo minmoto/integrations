@@ -1,0 +1,76 @@
+@model MinmoApiKeyLockdownViewModel
+@{
+    Layout = "_Layout";
+    ViewData.SetLayoutModel(new LayoutModel("MinmoApiKeyLockdown", StringLocalizer["API Key Lockdown"])
+        .SetCategory(WellKnownCategories.Server));
+}
+
+<div class="sticky-header">
+    <h2>@ViewData["Title"]</h2>
+    <button id="page-primary" type="submit" form="ApiKeyLockdownForm" class="btn btn-primary" text-translate="true">Save</button>
+</div>
+
+<partial name="_StatusMessage" />
+
+<form id="ApiKeyLockdownForm" method="post">
+    <div class="row">
+        <div class="col-xl-10 col-xxl-constrain">
+            <div class="form-group">
+                <div class="form-check">
+                    <input asp-for="Enabled" type="checkbox" class="form-check-input" />
+                    <label asp-for="Enabled" class="form-check-label" text-translate="true">Restrict API key and access token management</label>
+                </div>
+                <div class="form-text" text-translate="true">
+                    When enabled, only the roles selected below can open account API key pages, create Greenfield API keys, or manage store access tokens and legacy API keys.
+                </div>
+            </div>
+
+            <h3 class="mt-4 mb-3" text-translate="true">Allowed Roles</h3>
+
+            <div class="form-group">
+                <div class="form-check">
+                    <input asp-for="AllowServerAdmins" type="checkbox" class="form-check-input" />
+                    <label asp-for="AllowServerAdmins" class="form-check-label" text-translate="true">Server admins</label>
+                </div>
+            </div>
+
+            @if (Model.Roles.Any())
+            {
+                <div class="list-group mb-4">
+                    @foreach (var role in Model.Roles)
+                    {
+                        var inputId = $"AllowedRoleIds-{role.Id.Replace(':', '-').Replace(' ', '-')}";
+                        <label class="list-group-item d-flex align-items-center gap-3" for="@inputId">
+                            <input
+                                id="@inputId"
+                                type="checkbox"
+                                class="form-check-input m-0"
+                                name="AllowedRoleIds"
+                                value="@role.Id"
+                                checked="@Model.AllowedRoleIds.Contains(role.Id)" />
+                            <span>
+                                <span>@role.Name</span>
+                                @if (role.IsServerRole)
+                                {
+                                    <span class="text-secondary" text-translate="true">server role</span>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary" text-translate="true">store role</span>
+                                }
+                            </span>
+                        </label>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-secondary" text-translate="true">No roles are configured.</p>
+            }
+
+            <p class="text-secondary" text-translate="true">
+                Users without an allowed role receive a locked page for store Access Tokens and account API keys, and API creation requests are rejected.
+            </p>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <RazorCompileOnBuild>true</RazorCompileOnBuild>
+    <RazorCompileOnPublish>true</RazorCompileOnPublish>
+    <AssemblyName>Minmo.BTCPayServer.ApiKeyLockdown.Plugin</AssemblyName>
+    <RootNamespace>Minmo.BTCPayServer.ApiKeyLockdown.Plugin</RootNamespace>
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <Product>Minmo BTCPay Server API Key Lockdown Plugin</Product>
+    <Description>Restricts account API keys and store access token management in BTCPay Server.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../submodules/btcpayserver/BTCPayServer/BTCPayServer.csproj" />
+  </ItemGroup>
+</Project>

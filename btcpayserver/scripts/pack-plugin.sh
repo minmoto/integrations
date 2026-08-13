@@ -2,7 +2,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-plugin_dir="$repo_root/btcpayserver/Minmo.BTCPayServer.Plugin"
+plugin_name="${1:-Minmo.BTCPayServer.Plugin}"
+plugin_dir="$repo_root/btcpayserver/$plugin_name"
 btcpay_dir="$repo_root/btcpayserver/submodules/btcpayserver"
 
 if [[ ! -f "$btcpay_dir/BTCPayServer.PluginPacker/BTCPayServer.PluginPacker.csproj" ]]; then
@@ -11,7 +12,7 @@ if [[ ! -f "$btcpay_dir/BTCPayServer.PluginPacker/BTCPayServer.PluginPacker.cspr
   exit 1
 fi
 
-"$repo_root/btcpayserver/scripts/build-plugin.sh"
+"$repo_root/btcpayserver/scripts/build-plugin.sh" "$plugin_name"
 
 packer_project="$btcpay_dir/BTCPayServer.PluginPacker/BTCPayServer.PluginPacker.csproj"
 dotnet restore "$packer_project" -m:1 -p:NuGetAudit=false
@@ -20,11 +21,11 @@ dotnet build "$packer_project" --no-restore -m:1 -p:NuGetAudit=false
 cd "$plugin_dir"
 dotnet run --project "$packer_project" --no-build -- \
   bin/Debug/net10.0 \
-  Minmo.BTCPayServer.Plugin \
+  "$plugin_name" \
   ./artifacts
 
 shopt -s globstar nullglob
-packages=("$plugin_dir"/artifacts/Minmo.BTCPayServer.Plugin/**/Minmo.BTCPayServer.Plugin.btcpay)
+packages=("$plugin_dir"/artifacts/"$plugin_name"/**/"$plugin_name".btcpay)
 newest_package=""
 for package in "${packages[@]}"; do
   if [[ -z "$newest_package" || "$package" -nt "$newest_package" ]]; then

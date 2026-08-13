@@ -1,0 +1,10 @@
+@using Minmo.BTCPayServer.ApiKeyLockdown.Plugin
+<li permission="@Policies.CanModifyServerSettings">
+    <a
+        id="menu-item-@MinmoApiKeyLockdownPlugin.Area"
+        class="dropdown-item@(ViewData["ActivePage"]?.ToString() == MinmoApiKeyLockdownPlugin.Area ? " active" : "")"
+        asp-area="@MinmoApiKeyLockdownPlugin.Area"
+        asp-controller="UIMinmoApiKeyLockdown"
+        asp-action="Configure"
+        text-translate="true">API Key Lockdown</a>
+</li>

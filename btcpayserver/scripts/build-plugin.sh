@@ -2,7 +2,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-plugin_dir="$repo_root/btcpayserver/Minmo.BTCPayServer.Plugin"
+plugin_name="${1:-Minmo.BTCPayServer.Plugin}"
+plugin_dir="$repo_root/btcpayserver/$plugin_name"
 btcpay_dir="$repo_root/btcpayserver/submodules/btcpayserver"
 
 if [[ ! -f "$btcpay_dir/BTCPayServer/BTCPayServer.csproj" ]]; then
@@ -11,7 +12,12 @@ if [[ ! -f "$btcpay_dir/BTCPayServer/BTCPayServer.csproj" ]]; then
   exit 1
 fi
 
-project="$plugin_dir/Minmo.BTCPayServer.Plugin.csproj"
+project="$plugin_dir/$plugin_name.csproj"
+
+if [[ ! -f "$project" ]]; then
+  echo "Plugin project not found: $project"
+  exit 1
+fi
 
 dotnet restore "$project" -m:1 -p:NuGetAudit=false
 dotnet build "$project" --no-restore -m:1 -p:NuGetAudit=false

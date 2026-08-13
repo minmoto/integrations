@@ -2,10 +2,13 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-plugin_dir="$repo_root/btcpayserver/Minmo.BTCPayServer.Plugin"
 btcpay_dir="$repo_root/btcpayserver/submodules/btcpayserver"
 compose_dir="$btcpay_dir/BTCPayServer.Tests"
-plugin_dll="$plugin_dir/bin/Debug/net10.0/Minmo.BTCPayServer.Plugin.dll"
+plugin_names=(
+  "Minmo.BTCPayServer.Plugin"
+  "Minmo.BTCPayServer.ApiKeyLockdown.Plugin"
+)
+plugin_dlls=()
 compose_project="${BTCPAY_DEV_COMPOSE_PROJECT:-btcpayservertests}"
 
 if [[ ! -f "$btcpay_dir/BTCPayServer/BTCPayServer.csproj" ]]; then
@@ -15,13 +18,23 @@ if [[ ! -f "$btcpay_dir/BTCPayServer/BTCPayServer.csproj" ]]; then
 fi
 
 if [[ "${SKIP_PLUGIN_BUILD:-false}" != "true" ]]; then
-  "$repo_root/btcpayserver/scripts/build-plugin.sh"
-elif [[ ! -f "$plugin_dll" ]]; then
-  echo "Plugin DLL is missing:"
-  echo "  $plugin_dll"
-  echo "Run without SKIP_PLUGIN_BUILD=true, or build the plugin first."
-  exit 1
+  for plugin_name in "${plugin_names[@]}"; do
+    "$repo_root/btcpayserver/scripts/build-plugin.sh" "$plugin_name"
+  done
 fi
+
+for plugin_name in "${plugin_names[@]}"; do
+  plugin_dll="$repo_root/btcpayserver/$plugin_name/bin/Debug/net10.0/$plugin_name.dll"
+  if [[ ! -f "$plugin_dll" ]]; then
+    echo "Plugin DLL is missing:"
+    echo "  $plugin_dll"
+    echo "Run without SKIP_PLUGIN_BUILD=true, or build the plugin first."
+    exit 1
+  fi
+  plugin_dlls+=("$plugin_dll")
+done
+
+debug_plugins="$(IFS=';'; echo "${plugin_dlls[*]}")"
 
 # Keep any shell or launch-profile bitcoin backend settings out of this run.
 unset BTCPAY_BTCEXPLORERURL
@@ -108,7 +121,10 @@ echo "Starting BTCPay Server in Debug mode"
 echo "  URL: http://127.0.0.1:$port"
 echo "  Network: mainnet"
 echo "  Chains: btc"
-echo "  Plugin: $plugin_dll"
+echo "  Plugins:"
+for plugin_dll in "${plugin_dlls[@]}"; do
+  echo "    $plugin_dll"
+done
 echo "  Bitcoin backend: not started by this script; BTCPAY_BTCEXPLORERURL is unset"
 echo "  Postgres: ${postgres}"
 
@@ -118,7 +134,7 @@ env \
   BTCPAY_NETWORK=mainnet \
   BTCPAY_CHAINS=btc \
   BTCPAY_POSTGRES="$postgres" \
-  BTCPAY_DEBUG_PLUGINS="$plugin_dll" \
+  BTCPAY_DEBUG_PLUGINS="$debug_plugins" \
   BTCPAY_LAUNCHSETTINGS=false \
   BTCPAY_PORT="$port" \
   BTCPAY_VERBOSE="${BTCPAY_VERBOSE:-true}" \
